@@ -9,7 +9,7 @@ jobs:
   build:
     uses: OpenVoiceOS/gh-automations/.github/workflows/build-tests.yml@dev
     with:
-      python_versions: '["3.10", "3.11", "3.12", "3.13"]'
+      python_versions: '["3.11", "3.12", "3.13"]'
       system_deps: 'libasound2-dev'
       # version policy is in pyproject (the `test` extra aliases `e2e`); no
       # pre_install pins here. The dedicated E2E workflow runs tests/e2e/ with
