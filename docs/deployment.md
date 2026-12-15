@@ -46,7 +46,7 @@ journalctl -u hivemind-voice-relay -f
 
 ### Recommended OS
 
-Raspberry Pi OS Lite (64-bit) works well. Install Python 3.10+ if it is not the system default:
+Raspberry Pi OS Lite (64-bit) works well. Install Python 3.11+ if it is not the system default:
 
 ```bash
 sudo apt update
