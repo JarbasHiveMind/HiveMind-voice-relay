@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.2a3](https://github.com/JarbasHiveMind/HiveMind-voice-relay/tree/1.4.2a3) (2026-12-22)
+
+[Full Changelog](https://github.com/JarbasHiveMind/HiveMind-voice-relay/compare/1.4.2a2...1.4.2a3)
+
+**Merged pull requests:**
+
+- chore: require Python 3.11 or later [\#57](https://github.com/JarbasHiveMind/HiveMind-voice-relay/pull/57) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.4.2a2](https://github.com/JarbasHiveMind/HiveMind-voice-relay/tree/1.4.2a2) (2026-11-27)
 
 [Full Changelog](https://github.com/JarbasHiveMind/HiveMind-voice-relay/compare/1.4.2a1...1.4.2a2)
