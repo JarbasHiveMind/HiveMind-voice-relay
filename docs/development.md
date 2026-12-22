@@ -67,7 +67,7 @@ reusable workflows (referenced `@dev`):
 
 | Workflow | Shared workflow |
 |---|---|
-| `build_tests.yml` | `build-tests.yml`, whole `tests/` tree, clean install, py3.10 to 3.13 |
+| `build_tests.yml` | `build-tests.yml`, whole `tests/` tree, clean install, py3.11 to 3.13 |
 | `e2e_tests.yml` | `build-tests.yml`, `tests/e2e/` with the `e2e` extra |
 | `coverage.yml` | `coverage.yml` |
 | `lint.yml` | `lint.yml` (ruff) |

@@ -19,7 +19,7 @@ Install the `hivemind-audio-binary-protocol` plugin on a `hivemind-core` server 
 
 ### Python
 
-Python 3.10 or later is required.
+Python 3.11 or later is required.
 
 ---
 
