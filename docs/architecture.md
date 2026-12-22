@@ -50,6 +50,9 @@ server for the audio, writes the file to `/tmp/` and queues it for playback.
 `recognizer_loop:b64_transcribe` and `speak:b64_audio` with the STT and TTS engines of the server. The server permits
 message types for each client, so only a client with these grants can use the engines.
 
+`ovos-dinkum-listener` and `ovos-audio` also have handlers for these two messages. A server that runs both on its
+OpenVoiceOS message bus can answer a relay that uses base64 transport.
+
 ## Connection
 
 `hivemind-bus-client` does the handshake, pins the server key at the first connection and connects again after a lost
