@@ -26,6 +26,9 @@ dependencies = [
     "ovos-simple-listener>=0.3.1a1",
     "ovos-microphone-plugin-alsa",
     "ovos-vad-plugin-silero",
+    # The default wake word of ovos-config, hey_mycroft, names this plugin.
+    # 0.1.3a1 allows ovos-plugin-manager 3.
+    "ovos-ww-plugin-precise-onnx>=0.1.3a1",
     # STT/TTS plugin templates for OVOS config compatibility; the relay itself
     # supplies its own remote-backed STT (HiveMindSTT) and server-side TTS
     # playback, so these act as offline fallbacks only.
