@@ -97,7 +97,6 @@ hivemind-voice-relay
 These lines show a good start. The first start downloads the wake word model.
 
 ```text
-hivemind_bus_client.protocol:receive_noise_handshake:648 - INFO - protocol v3 Noise session established (pattern=KKpsk0)
 hivemind_voice_relay.service:on_ready:87 - INFO - HiveMind Voice Relay is ready.
 ovos_plugin_manager.wakewords:load_module:207 - INFO - Loaded the Wake Word hey_mycroft with module ovos-ww-plugin-precise-onnx
 ovos_ww_plugin_precise_onnx:download_model:73 - INFO - Model downloaded to <path>
