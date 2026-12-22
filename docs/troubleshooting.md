@@ -1,166 +1,76 @@
 # Troubleshooting
 
-## Wakeword triggers but nothing happens (no transcription, no spoken response)
+<!-- agent-hint
+covers: the error messages of a relay that does not start, connect or answer
+source: hivemind_voice_relay/__main__.py, hivemind_voice_relay/service.py
+generated: no
+verify: grep -q 'Timeout waiting for STT transcriptions' docs/troubleshooting.md && grep -q 'Timeout waiting for STT transcriptions' hivemind_voice_relay/service.py
+see: development.md
+-->
 
-**Most likely cause:** the `hivemind-core` server is missing the `hivemind-audio-binary-protocol` plugin.
+Find the message that you see.
 
-`hivemind-core` does not handle the `recognizer_loop:b64_transcribe` or `speak:b64_audio` messages. The relay sends audio to the server and waits up to 20 seconds for a transcription response; when none arrives it logs:
+## `ImportError: Wake Word hey_mycroft ... failed to load`
 
-```
-Timeout waiting for STT transcriptions
-```
-
-and returns an empty string. No intent fires and no TTS audio is sent back.
-
-**Fix:** ensure `hivemind-core` has the `hivemind-audio-binary-protocol` plugin installed.
-Alternatively, run `hivemind-core` together with `ovos-audio` and `ovos-dinkum-listener` on the same machine to provide the same capabilities.
-
----
-
-## No audio captured / microphone not found
-
-```
-Error opening ALSA device
-```
-or the relay starts but never triggers on speech.
-
-Check that the microphone is visible to ALSA:
+The wake word plugin is not installed:
 
 ```bash
-arecord -l
+uv pip install --prerelease=allow ovos-ww-plugin-precise-onnx
 ```
 
-If no devices are listed, the microphone is not recognised by the OS. Check USB/driver support.
+## `RuntimeError: NodeIdentity not set`
 
-If the wrong device is selected, specify it in `~/.config/mycroft/mycroft.conf`:
-
-```json
-{
-  "microphone": {
-    "module": "ovos-microphone-plugin-alsa",
-    "device_name": "plughw:1,0"
-  }
-}
-```
-
-Try recording a short clip to confirm the device works:
+The relay has no access key, password or server address. The message names a command without `--app`. That command
+fails on a new device. Use this one:
 
 ```bash
-arecord -D plughw:1,0 -d 3 test.wav && aplay test.wav
+hivemind-client --app voice-relay set-identity --key <access_key> --password <password> --host <server_address>
 ```
 
----
+## `protocol v3 Noise handshake FAILED`
 
-## TLS / self-signed certificate error
+The password is not the password of this client on the server. The relay tries again and does not stop. Store the
+correct password with `set-identity`. After 5 failures in 60 seconds, the server refuses more attempts from that
+access key until the period ends.
 
-```
-ssl.SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED]
-```
+## The server key changed
 
-The server is using a self-signed certificate. Pass `--selfsigned`:
+The relay pins the server key at the first connection. After a new installation of the server, run:
 
 ```bash
-hivemind-voice-relay --selfsigned
+hivemind-client --app voice-relay forget-server
 ```
 
----
+## `CERTIFICATE_VERIFY_FAILED`
 
-## Wakeword never triggers
+The server has a self-signed certificate. Start the relay with `--selfsigned`.
 
-1. Confirm you are using the correct wake word. The default is **"hey mycroft"**. Check `listener.wake_word` in `~/.config/mycroft/mycroft.conf`.
+## `Timeout waiting for STT transcriptions`
 
-2. Confirm the wake word plugin is installed:
+The server did not answer the STT request in 20 seconds. Examine these points:
 
-   ```bash
-   pip show ovos-ww-plugin-precise-lite
-   ```
-
-3. Test VAD separately — VAD silence incorrectly rejecting speech will prevent frames from reaching the wakeword detector. Try switching VAD to `ovos-vad-plugin-webrtcvad` to rule out a Silero model issue:
-
-   ```bash
-   pip install ovos-vad-plugin-webrtcvad
-   ```
-
-   ```json
-   { "listener": { "VAD": { "module": "ovos-vad-plugin-webrtcvad" } } }
-   ```
-
-4. Increase microphone gain at the OS level:
-
-   ```bash
-   alsamixer
-   ```
-
----
-
-## NodeIdentity not set error
-
-```
-RuntimeError: NodeIdentity not set, please pass key/password/host or call 'hivemind-client set-identity'
-```
-
-No credentials are stored and none were passed on the command line. Run:
+1. `server.json` has the `binary_protocol` block of [Getting started](getting-started.md). The server log must show
+   `BinaryData protocol: AudioBinaryProtocol`.
+2. The client entry permits `recognizer_loop:b64_transcribe`. The server log shows `policy denied` when it does not.
 
 ```bash
-hivemind-client set-identity --key YOUR_KEY --password YOUR_PASSWORD --host wss://your-host
+hivemind-core allow-msg recognizer_loop:utterance recognizer_loop:b64_transcribe speak:b64_audio <node_id>
 ```
 
-Or pass all three flags directly:
+## The wake word never triggers
+
+1. Say the wake word of `listener.wake_word`. The default is "hey mycroft".
+2. Examine the microphone level with `alsamixer` and record a test:
 
 ```bash
-hivemind-voice-relay --key YOUR_KEY --password YOUR_PASSWORD --host wss://your-host
+arecord -D plughw:1,0 -f S16_LE -r 16000 -d 3 test.wav && aplay test.wav
 ```
+
+3. To exclude the VAD plugin, try `ovos-vad-plugin-webrtcvad`.
+
+## No sound
+
+Examine the output device with `aplay -l` and the volume with `alsamixer`.
 
 ---
-
-## TTS audio received but no sound plays
-
-1. Check that the default ALSA output device is correct:
-
-   ```bash
-   aplay -l
-   aplay /usr/share/sounds/alsa/Front_Center.wav
-   ```
-
-2. If the wrong card is selected, set defaults in `~/.asoundrc`:
-
-   ```
-   defaults.pcm.card 1
-   defaults.ctl.card 1
-   ```
-
-3. Check volume is not muted:
-
-   ```bash
-   alsamixer
-   ```
-
----
-
-## Connection drops and does not reconnect
-
-The `hivemind-bus-client` library handles reconnection internally. If the service exits on disconnect rather than reconnecting, the systemd `Restart=on-failure` directive will relaunch it. Check the service unit includes:
-
-```ini
-Restart=on-failure
-RestartSec=5
-```
-
----
-
-## PHAL not available
-
-```
-PHAL is not available
-```
-
-This is an informational message, not an error. PHAL (platform hardware abstraction layer) is optional. If you need platform-specific hardware support (e.g. LEDs on a Mark 1), install:
-
-```bash
-pip install ovos-PHAL
-```
-
-Otherwise the message can be ignored.
-
----
-[← Development](development.md) · [Home](index.md)
+[← Deployment](deployment.md) · [Home](index.md) · [Next →](development.md)

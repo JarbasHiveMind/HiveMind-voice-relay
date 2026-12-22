@@ -1,108 +1,113 @@
-# Getting Started
+# Get a relay connected
 
-## Prerequisites
+<!-- agent-hint
+covers: the path from an empty machine to a relay connected to a local hivemind-core
+source: hivemind_voice_relay/__main__.py, hivemind_voice_relay/service.py, pyproject.toml
+generated: no
+verify: grep -q 'allow recognizer_loop:b64_transcribe --allow speak:b64_audio' docs/getting-started.md && grep -q 'speak:b64_audio' hivemind_voice_relay/service.py && grep -q 'app_name="voice-relay"' hivemind_voice_relay/__main__.py
+see: configuration.md
+-->
 
-### Hardware
+This page starts a server, adds a client for the relay, stores the identity on the device and connects.
+The server and the relay can be the same machine. In that case, use `127.0.0.1` as the server address.
+Both need Python 3.11 or later.
 
-- A microphone attached to the device (USB, 3.5 mm, or built-in).
-- A speaker or audio output for TTS playback.
-
-### Server
-
-> **Your `hivemind-core` server must have the [hivemind-audio-binary-protocol](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol) binary plugin installed.** Plain `hivemind-core` does not provide STT or TTS. If you connect to it, wakeword triggers, but nothing is transcribed and no spoken response returns.
-
-Install the `hivemind-audio-binary-protocol` plugin on a `hivemind-core` server that has the resources to run STT and TTS models. Then:
-
-1. Install `hivemind-audio-binary-protocol` and (re)start `hivemind-core`.
-2. Create a client credential (access key + password) using `hivemind-core add-client` on the server.
-3. Note the host address and port (default `5678`).
-
-### Python
-
-Python 3.11 or later is required.
-
----
-
-## Install
+## 1. Install the server
 
 ```bash
-pip install HiveMind-voice-relay
+uv venv && source .venv/bin/activate
+uv pip install --prerelease=allow hivemind-core hivemind-audio-binary-protocol \
+    ovos-stt-plugin-server ovos-tts-plugin-server ovos-vad-plugin-silero ovos-ww-plugin-precise-onnx
 ```
 
-This installs the `hivemind-voice-relay` CLI entry point and pulls in default plugins:
-- `ovos-microphone-plugin-alsa`: ALSA microphone capture
-- `ovos-vad-plugin-silero`: Silero VAD
-- `ovos-stt-plugin-server` / `ovos-tts-plugin-server`: used internally for the relay transport
+Tell `hivemind-core` to process audio. Put this block in `~/.config/hivemind-core/server.json`. If the file does not
+exist, create it with this content. `hivemind-core` adds the other settings at the first start.
 
----
+```json
+{
+  "binary_protocol": {"module": "hivemind-audio-binary-protocol-plugin"}
+}
+```
 
-## Pairing (set identity)
+With no other settings, the server reads the STT and TTS engines from `mycroft.conf`. The OpenVoiceOS defaults are the
+public OpenVoiceOS STT and TTS servers.
 
-Before connecting, store your credentials locally with `hivemind-client`:
+`hivemind-core` sends the recognized text to an OpenVoiceOS message bus at `127.0.0.1:8181`. To get answers, run
+[OpenVoiceOS](https://github.com/OpenVoiceOS/ovos-core) with its skills on the server machine. The relay connects
+without it.
+
+## 2. Add a client
+
+A new client may send nothing until you permit message types. The relay needs three.
 
 ```bash
-hivemind-client set-identity \
-  --key YOUR_ACCESS_KEY \
-  --password YOUR_PASSWORD \
-  --host wss://your-hivemind-host \
-  --port 5678
+hivemind-core add-client --name my-relay --allow recognizer_loop:utterance \
+    --allow recognizer_loop:b64_transcribe --allow speak:b64_audio
 ```
 
-Credentials are written to `~/.config/hivemind/_identity.json`. After this step you can run the satellite without passing flags every time.
+The output ends with these lines:
 
-To inspect the stored identity:
+```text
+Node ID: 1
+Friendly Name: my-relay
+Access Key: <access_key>
+Password: <password>
+Allowed Message Types: recognizer_loop:utterance, recognizer_loop:b64_transcribe, speak:b64_audio
+```
+
+## 3. Start the server
 
 ```bash
-hivemind-client test-identity
+hivemind-core listen
 ```
 
----
+The server listens on port 5678. The log ends with `ws listener started`.
 
-## First run
+## 4. Install the relay
+
+```bash
+uv venv && source .venv/bin/activate
+uv pip install --prerelease=allow HiveMind-voice-relay ovos-ww-plugin-precise-onnx
+```
+
+The install includes the ALSA microphone plugin, which builds `pyalsaaudio` from source. On Debian and Raspberry Pi OS,
+install `build-essential` and `libasound2-dev` first.
+
+## 5. Store the identity
+
+Use the app name `voice-relay`. `hivemind-voice-relay` reads the identity of that name.
+
+```bash
+hivemind-client --app voice-relay set-identity \
+  --key <access_key> --password <password> --host <server_address>
+```
+
+The last line of the output is:
+
+```text
+identity saved: /home/<user>/.config/hivemind/voice-relay/_identity.json
+```
+
+## 6. Run
 
 ```bash
 hivemind-voice-relay
 ```
 
-Or, passing flags explicitly (useful for testing before storing identity):
+These lines show a good start. The first start downloads the wake word model.
 
-```bash
-hivemind-voice-relay \
-  --host wss://your-hivemind-host \
-  --key YOUR_ACCESS_KEY \
-  --password YOUR_PASSWORD \
-  --port 5678
+```text
+hivemind_bus_client.protocol:receive_noise_handshake:648 - INFO - protocol v3 Noise session established (pattern=KKpsk0)
+hivemind_voice_relay.service:on_ready:87 - INFO - HiveMind Voice Relay is ready.
+ovos_plugin_manager.wakewords:load_module:207 - INFO - Loaded the Wake Word hey_mycroft with module ovos-ww-plugin-precise-onnx
+ovos_ww_plugin_precise_onnx:download_model:73 - INFO - Model downloaded to <path>
+PHAL is not available
 ```
 
-If the server uses a self-signed TLS certificate:
+Warnings about media backends and utterance transformers concern optional packages. PHAL is optional.
 
-```bash
-hivemind-voice-relay --selfsigned
-```
-
----
-
-## Verify it works
-
-1. Watch the log output. You should see:
-   ```
-   HiveMind Voice Relay started.
-   HiveMind Voice Relay is ready.
-   ```
-2. Say your wake word (default: **"hey mycroft"**).
-3. The log prints `New loop state: IN_COMMAND` and a start-listening sound plays.
-4. Speak a command (e.g. "what time is it").
-5. The log prints the transcription (`STT: what time is it`) and the server sends back TTS audio that plays on the device.
-
-If you see the wakeword trigger but no transcription arrives, check that `hivemind-core` has the `hivemind-audio-binary-protocol` plugin installed. See [Troubleshooting](troubleshooting.md).
+Wait until the wake word is loaded. Then say "hey mycroft". The log shows `New loop state: IN_COMMAND` and a start
+sound plays. Say a command. The log shows `STT:` with the transcript, then `Speak:` with the answer.
 
 ---
-
-## Next steps
-
-- Swap the wake word or microphone plugin: [Configuration](configuration.md)
-- Run as a system service: [Deployment](deployment.md)
-- Understand the internal pipeline: [Architecture](architecture.md)
-
----
-[Home](index.md) · [Configuration →](configuration.md)
+[Home](index.md) · [Next →](configuration.md)
