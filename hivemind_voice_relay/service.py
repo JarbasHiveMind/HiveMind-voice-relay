@@ -61,7 +61,7 @@ def get_bus(bin_callbacks: Optional[BinaryDataCallbacks] = None) -> HiveMessageB
 
     if not identity.access_key or not identity.password or not host:
         raise RuntimeError("NodeIdentity not set, please pass key/password/host or "
-                           "call 'hivemind-client set-identity'")
+                           "call 'hivemind-client --app voice-relay set-identity'")
 
     if not host.startswith("ws://") and not host.startswith("wss://"):
         host = "ws://" + host
