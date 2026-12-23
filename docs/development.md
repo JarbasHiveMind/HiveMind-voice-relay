@@ -18,8 +18,8 @@ uv pip install --prerelease=allow -e '.[e2e]'
 pytest tests/
 ```
 
-The ALSA microphone plugin builds `pyalsaaudio` from source. On Debian and Ubuntu, install `build-essential` and
-`libasound2-dev` first.
+The ALSA microphone plugin builds `pyalsaaudio` from source. On Debian and Ubuntu, install `build-essential`,
+`python3-dev` and `libasound2-dev` first.
 
 | Path | What it examines |
 | :--- | :--- |

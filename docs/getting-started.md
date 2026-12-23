@@ -87,7 +87,8 @@ uv pip install --prerelease=allow HiveMind-voice-relay
 ```
 
 The install includes the ALSA microphone plugin, which builds `pyalsaaudio` from source. On Debian and Raspberry Pi OS,
-install `build-essential` and `libasound2-dev` first. The install also includes the plugin of the default wake word.
+install `build-essential`, `python3-dev` and `libasound2-dev` first. The install also includes the plugin of the default
+wake word.
 
 ## 5. Store the identity
 

@@ -29,8 +29,8 @@ TTS plugins of voice-sat call public OpenVoiceOS servers.
 ## Install
 
 Python 3.11 or later is necessary. The package installs the plugin of the default `hey_mycroft` wake word. The ALSA
-microphone plugin builds `pyalsaaudio` from source. On Debian and Raspberry Pi OS, install `build-essential` and
-`libasound2-dev` first.
+microphone plugin builds `pyalsaaudio` from source. On Debian and Raspberry Pi OS, install `build-essential`,
+`python3-dev` and `libasound2-dev` first.
 
 ```bash
 uv venv && source .venv/bin/activate

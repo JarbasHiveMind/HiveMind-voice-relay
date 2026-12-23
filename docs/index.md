@@ -28,6 +28,9 @@ hivemind-client --app voice-relay set-identity --key <access_key> --password <pa
 hivemind-voice-relay
 ```
 
+The install builds `pyalsaaudio` from source. On Debian and Raspberry Pi OS, install `build-essential`, `python3-dev`
+and `libasound2-dev` first.
+
 Set up the server first, and permit the message types of the relay. Read [Getting started](getting-started.md).
 
 ## Pages

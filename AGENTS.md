@@ -22,6 +22,8 @@ uv pip install --prerelease=allow -e '.[e2e]'
 pytest tests/
 ```
 
+The install builds `pyalsaaudio`. On Debian, install `build-essential`, `python3-dev` and `libasound2-dev` first.
+
 ## Rules
 
 - The identity name is `voice-relay` (`tests/test_identity_app_name.py`).
