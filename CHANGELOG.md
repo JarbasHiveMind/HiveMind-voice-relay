@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.4a1](https://github.com/JarbasHiveMind/HiveMind-voice-relay/tree/1.4.4a1) (2026-12-23)
+
+[Full Changelog](https://github.com/JarbasHiveMind/HiveMind-voice-relay/compare/1.4.3a2...1.4.4a1)
+
+**Merged pull requests:**
+
+- fix: no wait and no deaf process when the link or the key is gone [\#66](https://github.com/JarbasHiveMind/HiveMind-voice-relay/pull/66) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.4.3a2](https://github.com/JarbasHiveMind/HiveMind-voice-relay/tree/1.4.3a2) (2026-12-23)
 
 [Full Changelog](https://github.com/JarbasHiveMind/HiveMind-voice-relay/compare/1.4.3a1...1.4.3a2)
