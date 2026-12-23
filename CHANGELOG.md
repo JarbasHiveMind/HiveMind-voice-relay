@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.5a1](https://github.com/JarbasHiveMind/HiveMind-voice-relay/tree/1.4.5a1) (2026-12-23)
+
+[Full Changelog](https://github.com/JarbasHiveMind/HiveMind-voice-relay/compare/1.4.4a1...1.4.5a1)
+
+**Merged pull requests:**
+
+- fix: do not decode a null audio of speak:b64\_audio.response [\#68](https://github.com/JarbasHiveMind/HiveMind-voice-relay/pull/68) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.4.4a1](https://github.com/JarbasHiveMind/HiveMind-voice-relay/tree/1.4.4a1) (2026-12-23)
 
 [Full Changelog](https://github.com/JarbasHiveMind/HiveMind-voice-relay/compare/1.4.3a2...1.4.4a1)
