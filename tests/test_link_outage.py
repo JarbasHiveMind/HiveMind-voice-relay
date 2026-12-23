@@ -100,6 +100,17 @@ def test_a_link_that_drops_during_emit_does_not_raise(error):
     assert bus.emit(RECORD) is False
 
 
+@pytest.mark.parametrize("error", [BrokenPipeError(32, "Broken pipe"), HandshakeNotComplete("x")])
+def test_a_send_that_fails_before_the_event_is_cleared_does_not_raise(error):
+    def drop(message):
+        raise error
+
+    bus = Bus()
+    bus.emit = drop
+    relay(bus)
+
+    assert bus.emit(RECORD) is False
+
 def test_other_errors_are_not_hidden(bus):
     bus.fail = ValueError("not the link")
 

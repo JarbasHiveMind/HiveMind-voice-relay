@@ -21,7 +21,6 @@ from ovos_utils.log import LOG
 from speech_recognition import AudioData
 
 from hivemind_bus_client.client import BinaryDataCallbacks, HiveMessageBusClient
-from hivemind_bus_client.exceptions import HandshakeNotComplete
 from hivemind_bus_client.identity import NodeIdentity
 from hivemind_bus_client.message import HiveMessage, HiveMessageType
 from hivemind_bus_client.serialization import HiveMindBinaryPayloadType
@@ -126,8 +125,12 @@ def _guard_link(bus: HiveMessageBusClient):
                 send(message, *args, **kwargs)
                 down = False
                 return True
-            except (RuntimeError, ValueError) as e:
-                if bus.handshake_event.is_set() and not isinstance(e, HandshakeNotComplete):
+            except OSError:
+                # a socket that drops under the send, or no session. The
+                # event can still be set at this moment
+                pass
+            except (RuntimeError, ValueError):
+                if bus.handshake_event.is_set():
                     raise
         elif not audio:
             bus.internal_bus.emit(message)
