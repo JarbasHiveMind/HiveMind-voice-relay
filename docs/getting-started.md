@@ -16,12 +16,12 @@ Both need Python 3.11 or later.
 
 ```bash
 uv venv && source .venv/bin/activate
-uv pip install --prerelease=allow hivemind-core hivemind-audio-binary-protocol \
-    ovos-stt-plugin-server ovos-tts-plugin-server ovos-vad-plugin-silero ovos-ww-plugin-precise-onnx
+uv pip install --prerelease=allow hivemind-core hivemind-audio-binary-protocol ovos-messagebus \
+    ovos-stt-plugin-server ovos-tts-plugin-server ovos-vad-plugin-silero
 ```
 
 Tell `hivemind-core` to process audio. Put this block in `~/.config/hivemind-core/server.json`. If the file does not
-exist, create it with this content. `hivemind-core` adds the other settings at the first start.
+exist, create it with this content. `hivemind-core` uses its default for each setting that the file does not give.
 
 ```json
 {
@@ -29,16 +29,15 @@ exist, create it with this content. `hivemind-core` adds the other settings at t
 }
 ```
 
-With no other settings, the server reads the STT and TTS engines from `mycroft.conf`. The OpenVoiceOS defaults are the
-public OpenVoiceOS STT and TTS servers.
+With no other settings, the audio plugin reads the STT and TTS engines from `mycroft.conf`. The default plugins of
+OpenVoiceOS call public STT and TTS servers.
 
-`hivemind-core` sends the recognized text to an OpenVoiceOS message bus at `127.0.0.1:8181`. To get answers, run
-[OpenVoiceOS](https://github.com/OpenVoiceOS/ovos-core) with its skills on the server machine. The relay connects
-without it.
+`hivemind-core` needs an OpenVoiceOS message bus at `127.0.0.1:8181`. With the default transport, the requests of the
+relay go through this bus. Without it, the relay connects, but it gets no transcript and no answer.
 
 ## 2. Add a client
 
-A new client may send nothing until you permit message types. The relay needs three.
+A client can send nothing until you permit message types. The relay needs three.
 
 ```bash
 hivemind-core add-client --name my-relay --allow recognizer_loop:utterance \
@@ -48,7 +47,8 @@ hivemind-core add-client --name my-relay --allow recognizer_loop:utterance \
 The output ends with these lines:
 
 ```text
-Node ID: 1
+Node ID: <node_id>
+Admin Privileges: False
 Friendly Name: my-relay
 Access Key: <access_key>
 Password: <password>
@@ -57,21 +57,37 @@ Allowed Message Types: recognizer_loop:utterance, recognizer_loop:b64_transcribe
 
 ## 3. Start the server
 
+Start the message bus in one terminal:
+
 ```bash
+source .venv/bin/activate
+ovos-messagebus
+```
+
+Start the server in a second terminal:
+
+```bash
+source .venv/bin/activate
 hivemind-core listen
 ```
 
-The server listens on port 5678. The log ends with `ws listener started`.
+The server listens on port 5678. The log shows `ws listener started`.
+
+The message bus alone gives transcripts and speech synthesis. To get answers, run the OpenVoiceOS skills service,
+[ovos-core](https://github.com/OpenVoiceOS/ovos-core), with its skills on the same message bus.
 
 ## 4. Install the relay
 
+Run these commands on the relay device. When the server is on the same machine, run them in a different directory, so
+that the relay gets its own virtual environment.
+
 ```bash
 uv venv && source .venv/bin/activate
-uv pip install --prerelease=allow HiveMind-voice-relay ovos-ww-plugin-precise-onnx
+uv pip install --prerelease=allow HiveMind-voice-relay
 ```
 
 The install includes the ALSA microphone plugin, which builds `pyalsaaudio` from source. On Debian and Raspberry Pi OS,
-install `build-essential` and `libasound2-dev` first.
+install `build-essential` and `libasound2-dev` first. The install also includes the plugin of the default wake word.
 
 ## 5. Store the identity
 
@@ -94,19 +110,20 @@ identity saved: /home/<user>/.config/hivemind/voice-relay/_identity.json
 hivemind-voice-relay
 ```
 
-These lines show a good start. The first start downloads the wake word model.
+The log of a good start has these messages:
 
-```text
-hivemind_voice_relay.service:on_ready:87 - INFO - HiveMind Voice Relay is ready.
-ovos_plugin_manager.wakewords:load_module:207 - INFO - Loaded the Wake Word hey_mycroft with module ovos-ww-plugin-precise-onnx
-ovos_ww_plugin_precise_onnx:download_model:73 - INFO - Model downloaded to <path>
-PHAL is not available
-```
+- `HiveMind Voice Relay is ready.`
+- `Loaded the Wake Word hey_mycroft with module ovos-ww-plugin-precise-onnx`
+- `PHAL is not available`, when `ovos-PHAL` is not installed
 
-Warnings about media backends and utterance transformers concern optional packages. PHAL is optional.
+The first start downloads the wake word model. The log shows `Downloading ONNX model:` with its address.
+
+The log also reports missing audio backend plugins and missing utterance transformer plugins. These are optional parts.
+The relay runs without them.
 
 Wait until the wake word is loaded. Then say "hey mycroft". The log shows `New loop state: IN_COMMAND` and a start
-sound plays. Say a command. The log shows `STT:` with the transcript, then `Speak:` with the answer.
+sound plays. Say a command. The log shows `STT:` with the transcript. When a skill answers, the log shows `Speak:` with
+the answer.
 
 ---
 [Home](index.md) · [Next →](configuration.md)

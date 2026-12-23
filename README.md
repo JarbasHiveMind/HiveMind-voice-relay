@@ -13,8 +13,9 @@ see: docs/index.md
 [![Python](https://img.shields.io/pypi/pyversions/HiveMind-voice-relay)](https://pypi.org/project/HiveMind-voice-relay/)
 
 `HiveMind-voice-relay` is a voice satellite of a [HiveMind](https://github.com/JarbasHiveMind/HiveMind-core) server.
-The device detects speech and the wake word. It sends the audio of each command to the server. The server does
-speech-to-text (STT), runs the intent and does text-to-speech (TTS). The device plays the answer.
+The device detects the wake word. It sends the audio of each command to the server. The server does
+speech-to-text (STT) and text-to-speech (TTS). The OpenVoiceOS skills behind the server answer the command. The device
+plays the answer.
 
 | Satellite | VAD | Wake word | STT | TTS |
 | :--- | :--- | :--- | :--- | :--- |
@@ -27,17 +28,20 @@ TTS plugins of voice-sat call public OpenVoiceOS servers.
 
 ## Install
 
-Python 3.11 or later is necessary. The wake word plugin is a separate package.
+Python 3.11 or later is necessary. The package installs the plugin of the default `hey_mycroft` wake word. The ALSA
+microphone plugin builds `pyalsaaudio` from source. On Debian and Raspberry Pi OS, install `build-essential` and
+`libasound2-dev` first.
 
 ```bash
-uv pip install --prerelease=allow HiveMind-voice-relay ovos-ww-plugin-precise-onnx
+uv venv && source .venv/bin/activate
+uv pip install --prerelease=allow HiveMind-voice-relay
 ```
 
 ## Quickstart
 
-The server needs `hivemind-core` and
-[hivemind-audio-binary-protocol](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol).
-[Getting started](docs/getting-started.md) gives the full server setup.
+Set up the server first. It needs `hivemind-core`,
+[hivemind-audio-binary-protocol](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol) enabled in its
+`server.json`, and a running OpenVoiceOS message bus. [Getting started](docs/getting-started.md) gives these steps.
 
 On the server:
 
@@ -64,6 +68,7 @@ hivemind-voice-relay
 | [Deployment](docs/deployment.md) | systemd service and Raspberry Pi notes |
 | [Troubleshooting](docs/troubleshooting.md) | Error messages and their repairs |
 | [Development](docs/development.md) | Tests and CI |
+| [HiveMind community docs: Voice Relay](https://jarbashivemind.github.io/HiveMind-community-docs/satellites/voice-relay/) | The relay in a HiveMind mesh |
 
 ## License
 

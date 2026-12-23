@@ -27,7 +27,8 @@ pytest tests/
 - The identity name is `voice-relay` (`tests/test_identity_app_name.py`).
 - Do not add local STT or TTS models. That is the task of HiveMind-voice-sat.
 - Base64 STT audio is samples only, with rate and width in the same message (HIVEMIND-AUDIO-1 §2).
-- Missing credentials raise `RuntimeError`. A wrong password does not: the client retries without end.
+- Missing credentials raise `RuntimeError`. A refusal by the server ends the process (`tests/test_link_outage.py`).
+- The listener thread must not wait or raise while the link is down (`tests/test_link_outage.py`).
 - Protocol and permission defects belong to `hivemind-bus-client` or the server plugin.
 - Keep the bus client injectable, so that tests can give their own.
 - Floor pins only, all metadata in `pyproject.toml`, no lockfile, no install from git.

@@ -22,12 +22,13 @@ TTS plugins of voice-sat call public OpenVoiceOS servers.
 ## Quickstart
 
 ```bash
-uv pip install --prerelease=allow HiveMind-voice-relay ovos-ww-plugin-precise-onnx
+uv venv && source .venv/bin/activate
+uv pip install --prerelease=allow HiveMind-voice-relay
 hivemind-client --app voice-relay set-identity --key <access_key> --password <password> --host <server_address>
 hivemind-voice-relay
 ```
 
-The server part comes first. Read [Getting started](getting-started.md).
+Set up the server first, and permit the message types of the relay. Read [Getting started](getting-started.md).
 
 ## Pages
 

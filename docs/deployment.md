@@ -19,7 +19,7 @@ to `ExecStart`.
 ```ini
 [Unit]
 Description=HiveMind voice relay
-After=network-online.target sound.target
+After=sound.target
 
 [Service]
 ExecStart=%h/.venv/bin/hivemind-voice-relay
@@ -41,16 +41,21 @@ journalctl --user -u hivemind-voice-relay -f
 
 ## Raspberry Pi
 
-A Raspberry Pi with a USB microphone and a speaker is sufficient. Raspberry Pi OS needs Python 3.11 or later.
-`arecord -l` lists input devices and `aplay -l` lists output devices. To make card 1 the ALSA default, create
-`/etc/asound.conf`:
+The relay needs a microphone, a speaker and Python 3.11 or later. `arecord -l` lists input devices and `aplay -l` lists
+output devices. To make card 1 the ALSA default, create `/etc/asound.conf`:
 
 ```
 defaults.pcm.card 1
 defaults.ctl.card 1
 ```
 
-The `ovos-vad-plugin-webrtcvad` plugin uses less CPU than Silero:
+`ovos-vad-plugin-webrtcvad` is an alternative to the Silero VAD plugin. To use it, install it:
+
+```bash
+uv pip install --prerelease=allow ovos-vad-plugin-webrtcvad
+```
+
+Then select it in `mycroft.conf`:
 
 ```json
 {"listener": {"VAD": {"module": "ovos-vad-plugin-webrtcvad"}}}

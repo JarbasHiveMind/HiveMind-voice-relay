@@ -26,11 +26,12 @@ sequenceDiagram
 ## Listen loop
 
 `HiveMindVoiceRelay` is a subclass of `SimpleListener` from
-[ovos-simple-listener](https://github.com/TigreGotico/ovos-simple-listener). It reads the microphone and waits for the
-wake word. Then it plays a start sound and records until the speech ends. No audio leaves the device before the wake
-word.
+[ovos-simple-listener](https://github.com/OpenVoiceOS/ovos-simple-listener). It reads the microphone and waits for the
+wake word. Then it plays a start sound and records. The recording ends after 1.5 seconds of silence, or after
+8 seconds. No audio leaves the device before the wake word.
 
-The relay has one wake word. It has no continuous, hybrid, recording or sleep mode.
+The relay has one wake word. It has no continuous, hybrid, recording or sleep mode. It does not open the microphone
+again when a skill asks a question. Say the wake word, then your answer.
 
 ## Speech-to-text
 
@@ -47,16 +48,20 @@ server for the audio, writes the file to `/tmp/` and queues it for playback.
 
 `hivemind-core` alone does not process audio. The plugin
 [hivemind-audio-binary-protocol](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol) answers
-`recognizer_loop:b64_transcribe` and `speak:b64_audio` with the STT and TTS engines of the server. The server permits
-message types for each client, so only a client with these grants can use the engines.
-
-`ovos-dinkum-listener` and `ovos-audio` also have handlers for these two messages. A server that runs both on its
-OpenVoiceOS message bus can answer a relay that uses base64 transport.
+`recognizer_loop:b64_transcribe` and `speak:b64_audio` with the STT and TTS engines of the server. These two requests
+reach the plugin through the OpenVoiceOS message bus of the server. The server checks the grants of the client before
+it forwards a request.
 
 ## Connection
 
 `hivemind-bus-client` does the handshake, pins the server key at the first connection and connects again after a lost
 connection.
+
+While the link is down, the relay drops the messages for the server. A command in that time gets no answer, and the
+local bus gets `recognizer_loop:speech.recognition.unknown`.
+
+A refusal is different. When the server refuses the client, or the server key does not match the pinned key, the relay
+process ends with exit code 1.
 
 ---
 [← Configuration](configuration.md) · [Home](index.md) · [Next →](deployment.md)
