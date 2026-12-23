@@ -61,7 +61,7 @@ def get_bus(bin_callbacks: Optional[BinaryDataCallbacks] = None) -> HiveMessageB
 
     if not identity.access_key or not identity.password or not host:
         raise RuntimeError("NodeIdentity not set, please pass key/password/host or "
-                           "call 'hivemind-client set-identity'")
+                           "call 'hivemind-client --app voice-relay set-identity'")
 
     if not host.startswith("ws://") and not host.startswith("wss://"):
         host = "ws://" + host
@@ -101,6 +101,48 @@ def on_stopping():
 
 def on_error(e='Unknown'):
     LOG.error(f'HiveMind Voice Relay failed to launch ({e}).')
+
+
+def _guard_link(bus: HiveMessageBusClient):
+    """Drop messages for the server while the link is down.
+
+    The listener calls ``bus.emit()`` from its own thread, where a wait of
+    10 s for a handshake delays the microphone. A dropped message returns
+    False, and local handlers still get it. A lost question emits
+    ``speech.recognition.unknown``. Protocol messages pass: they make the
+    session.
+    """
+    send = bus.emit
+    down = False
+
+    def emit(message, *args, **kwargs):
+        nonlocal down
+        audio = isinstance(message, HiveMessage) and message.msg_type == HiveMessageType.BINARY
+        if not audio and not isinstance(message, Message):
+            return send(message, *args, **kwargs)
+        if bus.handshake_event.is_set():
+            try:
+                send(message, *args, **kwargs)
+                down = False
+                return True
+            except OSError:
+                # a socket that drops under the send, or no session. The
+                # event can still be set at this moment
+                pass
+            except (RuntimeError, ValueError):
+                if bus.handshake_event.is_set():
+                    raise
+        elif not audio:
+            bus.internal_bus.emit(message)
+        if not down:
+            # not the error text: it can carry the whole audio
+            LOG.warning("no link to HiveMind: messages are dropped until it is back")
+            down = True
+        if not audio and message.msg_type == "recognizer_loop:utterance":
+            bus.internal_bus.emit(Message("recognizer_loop:speech.recognition.unknown"))
+        return False
+
+    bus.emit = emit
 
 
 class HMCallbacks(ListenerCallbacks):
@@ -178,7 +220,7 @@ class HiveMindSTT(STT):
                              metadata={"lang": self.lang,
                                        "sample_rate": audio.sample_rate,
                                        "sample_width": audio.sample_width})
-            self.bus.emit(hm, binary_type=HiveMindBinaryPayloadType.STT_AUDIO_TRANSCRIBE)
+            sent = self.bus.emit(hm, binary_type=HiveMindBinaryPayloadType.STT_AUDIO_TRANSCRIBE)
         else:
             # The b64 field carries headerless PCM: receivers build an
             # AudioData from these bytes with sample_rate and sample_width
@@ -190,7 +232,9 @@ class HiveMindSTT(STT):
                           {"audio": b64audio, "lang": self.lang,
                            "sample_rate": audio.sample_rate,
                            "sample_width": audio.sample_width})
-            self.bus.emit(m)
+            sent = self.bus.emit(m)
+        if sent is False:  # no link: no answer can come
+            return ""
         self._response.wait(20)
         if self._response.is_set():
             if not self._transcripts:
@@ -255,6 +299,9 @@ class HMPlayback(PlaybackService):
         listen = message.data.get("listen", False)
         utt = message.data["utterance"]
         tts_id = message.data.get("tts_id", "b64TTS")
+        if not b64data:
+            LOG.error(f"The server could not synthesize: {utt}")
+            return
         audio_file = f"/tmp/{hash_sentence(utt)}.wav"
         with open(audio_file, "wb") as f:
             f.write(pybase64.b64decode(b64data))
@@ -288,6 +335,7 @@ class HMPlayback(PlaybackService):
 class HiveMindVoiceRelay(SimpleListener):
     def __init__(self, bus: Optional[HiveMessageBusClient] = None):
         self.bus = bus or get_bus()
+        _guard_link(self.bus)
         self.audio = HMPlayback(bus=self.bus)
         ww = Configuration().get("listener", {}).get("wake_word", "hey_mycroft")
         super().__init__(

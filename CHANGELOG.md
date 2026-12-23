@@ -1,5 +1,45 @@
 # Changelog
 
+## [1.4.6a1](https://github.com/JarbasHiveMind/HiveMind-voice-relay/tree/1.4.6a1) (2026-12-23)
+
+[Full Changelog](https://github.com/JarbasHiveMind/HiveMind-voice-relay/compare/1.4.5a1...1.4.6a1)
+
+**Merged pull requests:**
+
+- fix: treat an empty audio of speak:b64\_audio.response as a failure [\#70](https://github.com/JarbasHiveMind/HiveMind-voice-relay/pull/70) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [1.4.5a1](https://github.com/JarbasHiveMind/HiveMind-voice-relay/tree/1.4.5a1) (2026-12-23)
+
+[Full Changelog](https://github.com/JarbasHiveMind/HiveMind-voice-relay/compare/1.4.4a1...1.4.5a1)
+
+**Merged pull requests:**
+
+- fix: do not decode a null audio of speak:b64\_audio.response [\#68](https://github.com/JarbasHiveMind/HiveMind-voice-relay/pull/68) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [1.4.4a1](https://github.com/JarbasHiveMind/HiveMind-voice-relay/tree/1.4.4a1) (2026-12-23)
+
+[Full Changelog](https://github.com/JarbasHiveMind/HiveMind-voice-relay/compare/1.4.3a2...1.4.4a1)
+
+**Merged pull requests:**
+
+- fix: no wait and no deaf process when the link or the key is gone [\#66](https://github.com/JarbasHiveMind/HiveMind-voice-relay/pull/66) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [1.4.3a2](https://github.com/JarbasHiveMind/HiveMind-voice-relay/tree/1.4.3a2) (2026-12-23)
+
+[Full Changelog](https://github.com/JarbasHiveMind/HiveMind-voice-relay/compare/1.4.3a1...1.4.3a2)
+
+**Merged pull requests:**
+
+- test: the relay order test can fail [\#64](https://github.com/JarbasHiveMind/HiveMind-voice-relay/pull/64) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [1.4.3a1](https://github.com/JarbasHiveMind/HiveMind-voice-relay/tree/1.4.3a1) (2026-12-23)
+
+[Full Changelog](https://github.com/JarbasHiveMind/HiveMind-voice-relay/compare/1.4.2a3...1.4.3a1)
+
+**Merged pull requests:**
+
+- fix: install the default wake word plugin and name the working set-identity [\#62](https://github.com/JarbasHiveMind/HiveMind-voice-relay/pull/62) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.4.2a3](https://github.com/JarbasHiveMind/HiveMind-voice-relay/tree/1.4.2a3) (2026-12-22)
 
 [Full Changelog](https://github.com/JarbasHiveMind/HiveMind-voice-relay/compare/1.4.2a2...1.4.2a3)
