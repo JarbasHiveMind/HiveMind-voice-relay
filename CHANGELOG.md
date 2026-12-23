@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.3a1](https://github.com/JarbasHiveMind/HiveMind-voice-relay/tree/1.4.3a1) (2026-12-23)
+
+[Full Changelog](https://github.com/JarbasHiveMind/HiveMind-voice-relay/compare/1.4.2a3...1.4.3a1)
+
+**Merged pull requests:**
+
+- fix: install the default wake word plugin and name the working set-identity [\#62](https://github.com/JarbasHiveMind/HiveMind-voice-relay/pull/62) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.4.2a3](https://github.com/JarbasHiveMind/HiveMind-voice-relay/tree/1.4.2a3) (2026-12-22)
 
 [Full Changelog](https://github.com/JarbasHiveMind/HiveMind-voice-relay/compare/1.4.2a2...1.4.2a3)
