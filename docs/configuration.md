@@ -103,7 +103,7 @@ Enable each plugin on one side only, the relay or the server. If both run it, th
 
 | Part | How to enable it |
 | :--- | :--- |
-| PHAL (hardware such as LEDs and buttons) | Install `ovos-PHAL` with `uv pip install --prerelease=allow ovos-PHAL` |
+| PHAL (hardware such as LEDs and buttons) | Install `ovos-PHAL` with `uv pip install --prerelease=allow ovos-PHAL`, and the PHAL plugin of your hardware |
 | Media playback from the server | Install an audio backend plugin of `ovos-audio`. `enable_old_audioservice` must stay `true`, its default. |
 
 ---

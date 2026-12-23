@@ -110,20 +110,21 @@ identity saved: /home/<user>/.config/hivemind/voice-relay/_identity.json
 hivemind-voice-relay
 ```
 
-The log of a good start has these messages:
+The terminal output of a good start has these messages:
 
 - `HiveMind Voice Relay is ready.`
 - `Loaded the Wake Word hey_mycroft with module ovos-ww-plugin-precise-onnx`
 - `PHAL is not available`, when `ovos-PHAL` is not installed
 
-The first start downloads the wake word model. The log shows `Downloading ONNX model:` with its address.
+The first start downloads the wake word model. The log shows `Downloading ONNX model:` with its address. When the
+download is complete, the log shows `Model downloaded to`.
 
 The log also reports missing audio backend plugins and missing utterance transformer plugins. These are optional parts.
 The relay runs without them.
 
-Wait until the wake word is loaded. Then say "hey mycroft". The log shows `New loop state: IN_COMMAND` and a start
-sound plays. Say a command. The log shows `STT:` with the transcript. When a skill answers, the log shows `Speak:` with
-the answer.
+On the first start, wait for `Model downloaded to`. On a later start, wait for `Loaded the Wake Word`. Then say
+"hey mycroft". The log shows `New loop state: IN_COMMAND` and a start sound plays. Say a command. The log shows `STT:`
+with the transcript. When a skill answers, the log shows `Speak:` with the answer.
 
 ---
 [Home](index.md) · [Next →](configuration.md)

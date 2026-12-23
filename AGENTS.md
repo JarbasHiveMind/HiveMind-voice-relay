@@ -29,7 +29,8 @@ pytest tests/
 - Base64 STT audio is samples only, with rate and width in the same message (HIVEMIND-AUDIO-1 §2).
 - Missing credentials raise `RuntimeError`. A refusal by the server ends the process (`tests/test_link_outage.py`).
 - The listener thread must not wait or raise while the link is down (`tests/test_link_outage.py`).
-- Protocol and permission defects belong to `hivemind-bus-client` or the server plugin.
+- Client protocol defects belong to `hivemind-bus-client`. Server protocol and permission defects belong to
+  `hivemind-core`. Server STT and TTS defects belong to `hivemind-audio-binary-protocol`.
 - Keep the bus client injectable, so that tests can give their own.
 - Floor pins only, all metadata in `pyproject.toml`, no lockfile, no install from git.
 - Do not edit `version.py` or `CHANGELOG.md`.

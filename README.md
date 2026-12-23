@@ -41,7 +41,9 @@ uv pip install --prerelease=allow HiveMind-voice-relay
 
 Set up the server first. It needs `hivemind-core`,
 [hivemind-audio-binary-protocol](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol) enabled in its
-`server.json`, and a running OpenVoiceOS message bus. [Getting started](docs/getting-started.md) gives these steps.
+`server.json`, a running OpenVoiceOS message bus, and [ovos-core](https://github.com/OpenVoiceOS/ovos-core) with its
+skills on that bus. Without the skills, a question gets no answer. [Getting started](docs/getting-started.md) gives the
+server steps.
 
 On the server:
 

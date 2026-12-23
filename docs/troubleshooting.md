@@ -36,7 +36,7 @@ The server refused the relay, or the relay refused the server. The relay process
 | Reason | Repair |
 | :--- | :--- |
 | `invalid api key` | Store the access key of a client that `hivemind-core list-clients` shows |
-| `too many failed handshakes` | Correct the password, wait 60 seconds and start the relay |
+| `too many failed handshakes` | Correct the password. If the relay was reinstalled or moved, see `client Noise static key contradicts the pinned key` below. Wait 60 seconds and start the relay |
 | `password below strength policy` | Add a client with a stronger password |
 | the server key does not match the pinned key | See `server Noise static key CHANGED` below |
 
