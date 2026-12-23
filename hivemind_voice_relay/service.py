@@ -299,6 +299,9 @@ class HMPlayback(PlaybackService):
         listen = message.data.get("listen", False)
         utt = message.data["utterance"]
         tts_id = message.data.get("tts_id", "b64TTS")
+        if b64data is None:
+            LOG.error(f"The server could not synthesize: {utt}")
+            return
         audio_file = f"/tmp/{hash_sentence(utt)}.wav"
         with open(audio_file, "wb") as f:
             f.write(pybase64.b64decode(b64data))
