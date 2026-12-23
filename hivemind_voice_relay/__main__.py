@@ -1,3 +1,5 @@
+import os
+
 import click
 from ovos_utils import wait_for_exit_signal
 from ovos_utils.fakebus import FakeBus
@@ -6,6 +8,16 @@ from ovos_utils.log import init_service_logger, LOG
 from hivemind_bus_client import HiveMessageBusClient
 from hivemind_bus_client.identity import NodeIdentity
 from hivemind_voice_relay.service import HiveMindVoiceRelay
+
+
+def _exit_refused(reason):
+    """A server that refuses the client for good leaves it deaf.
+
+    The event comes on a thread of the client, so ``sys.exit`` would end only
+    that thread.
+    """
+    LOG.error(f"HiveMind refused this client ({reason}): exiting")
+    os._exit(1)
 
 
 # TODO - add a flag to use FakeBus instead of real websocket
@@ -62,6 +74,7 @@ def connect(host, key, password, port, selfsigned, siteid):
                                useragent="VoiceRelayV1.0.0",
                                self_signed=selfsigned,
                                identity=identity)
+    bus.emitter.on("auth_rejected", _exit_refused)
     bus.connect(site_id=siteid)
 
     # STT listener thread
