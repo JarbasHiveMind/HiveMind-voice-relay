@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.4.3a2](https://github.com/JarbasHiveMind/HiveMind-voice-relay/tree/1.4.3a2) (2026-12-23)
+
+[Full Changelog](https://github.com/JarbasHiveMind/HiveMind-voice-relay/compare/1.4.3a1...1.4.3a2)
+
+**Merged pull requests:**
+
+- test: the relay order test can fail [\#64](https://github.com/JarbasHiveMind/HiveMind-voice-relay/pull/64) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.4.3a1](https://github.com/JarbasHiveMind/HiveMind-voice-relay/tree/1.4.3a1) (2026-12-23)
 
 [Full Changelog](https://github.com/JarbasHiveMind/HiveMind-voice-relay/compare/1.4.2a3...1.4.3a1)
