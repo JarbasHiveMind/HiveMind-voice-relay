@@ -112,9 +112,8 @@ def _make_playback(bus, **config):
              patch("hivemind_voice_relay.service.PlaybackService.__init__", return_value=None):
             playback = HMPlayback.__new__(HMPlayback)
             playback.bus = bus
-            from hivemind_voice_relay.service import get_tts_transport, TTSTransformersService
+            from hivemind_voice_relay.service import get_tts_transport
             playback.transport = get_tts_transport()
-            playback.tts_transformers = TTSTransformersService(config={})
             bus.on("speak:b64_audio.response", playback.handle_tts_b64_response)
             if playback.transport == "binary":
                 from hivemind_voice_relay.service import HMPlaybackBinaryCallbacks
@@ -150,12 +149,10 @@ def test_tts_binary_transport_requests_synth_and_handles_binary_response(tmp_pat
     # a TTS_AUDIO binary payload was wired up as the receive callback
     assert bus.bin_callbacks is not None
 
-    with patch("builtins.open", create=True) as mock_open:
-        from unittest.mock import mock_open as _mo
-        mock_open.side_effect = _mo()
-        with patch.object(playback, "_queue_for_playback") as queue_mock:
-            bus.bin_callbacks.handle_receive_tts(b"RIFFfakewavdata", "hi", "en-US", "abc.wav")
-            assert queue_mock.call_count == 1
-            args = queue_mock.call_args.args
-            assert args[0] == "/tmp/abc.wav"
-            assert args[1] == "hi"
+    with patch.object(playback, "_queue_for_playback") as queue_mock:
+        bus.bin_callbacks.handle_receive_tts(b"RIFFfakewavdata", "hi", "en-US", "abc.wav")
+        assert queue_mock.call_count == 1
+        args = queue_mock.call_args.args
+        with open(args[0], "rb") as f:
+            assert f.read() == b"RIFFfakewavdata"
+        assert args[1] == "hi"
