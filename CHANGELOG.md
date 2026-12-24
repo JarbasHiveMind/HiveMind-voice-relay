@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.4.7a1](https://github.com/JarbasHiveMind/HiveMind-voice-relay/tree/1.4.7a1) (2026-12-24)
+
+[Full Changelog](https://github.com/JarbasHiveMind/HiveMind-voice-relay/compare/1.4.6a1...1.4.7a1)
+
+**Merged pull requests:**
+
+- fix: store received audio in a temporary file, log denials, transform once [\#72](https://github.com/JarbasHiveMind/HiveMind-voice-relay/pull/72) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- docs: README, docs index, navigation and agent hints [\#59](https://github.com/JarbasHiveMind/HiveMind-voice-relay/pull/59) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.4.6a1](https://github.com/JarbasHiveMind/HiveMind-voice-relay/tree/1.4.6a1) (2026-12-23)
 
 [Full Changelog](https://github.com/JarbasHiveMind/HiveMind-voice-relay/compare/1.4.5a1...1.4.6a1)
