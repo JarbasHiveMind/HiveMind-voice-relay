@@ -1,69 +1,77 @@
 # HiveMind Voice Relay
 
-OpenVoiceOS Relay, connect to [HiveMind](https://github.com/JarbasHiveMind/HiveMind-listener)
+<!-- agent-hint
+covers: what HiveMind-voice-relay is, how to install it and connect it to hivemind-core
+source: hivemind_voice_relay/__main__.py, hivemind_voice_relay/service.py, pyproject.toml
+generated: no
+verify: grep -q 'hivemind-client --app voice-relay set-identity' README.md && grep -q 'app_name="voice-relay"' hivemind_voice_relay/__main__.py
+see: docs/index.md
+-->
 
-A lightweight version of [voice-satellite](https://github.com/JarbasHiveMind/HiveMind-voice-sat), but STT and TTS are sent to HiveMind instead of handled on device
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![PyPI](https://img.shields.io/pypi/v/HiveMind-voice-relay)](https://pypi.org/project/HiveMind-voice-relay/)
+[![Python](https://img.shields.io/pypi/pyversions/HiveMind-voice-relay)](https://pypi.org/project/HiveMind-voice-relay/)
 
-## Server requirements
+`HiveMind-voice-relay` is a voice satellite of a [HiveMind](https://github.com/JarbasHiveMind/HiveMind-core) server.
+The device detects the wake word. It sends the audio of each command to the server. The server does
+speech-to-text (STT) and text-to-speech (TTS). The OpenVoiceOS skills behind the server answer the command. The device
+plays the answer.
 
-> ⚠️ `hivemind-listener` is required server side, the default `hivemind-core` does not provide STT and TTS capabilities.
+| Satellite | VAD | Wake word | STT | TTS |
+| :--- | :--- | :--- | :--- | :--- |
+| [hivemind-mic-satellite](https://github.com/JarbasHiveMind/hivemind-mic-satellite) | satellite | server | server | server |
+| **HiveMind-voice-relay** | satellite | satellite | server | server |
+| [HiveMind-voice-sat](https://github.com/JarbasHiveMind/HiveMind-voice-sat) | satellite | satellite | satellite | satellite |
 
-> Alternatively run `hivemind-core` together with `ovos-audio` and `ovos-dinkum-listener`
-
-The regular voice satellite is built on top of [ovos-dinkum-listener](https://github.com/OpenVoiceOS/ovos-dinkum-listener) and is full featured supporting all plugins
-
-This repo is built on top of [ovos-simple-listener](https://github.com/TigreGotico/ovos-simple-listener), while it needs less resources it is also **missing** some features
-
-- STT plugin
-- TTS plugin
-- Audio Transformers plugins
-- Continuous Listening
-- Hybrid Listening
-- Recording Mode
-- Sleep Mode
-- Multiple WakeWords
-
-If you need an even lighter implementation, consider [hivemind-mic-satellite](https://github.com/JarbasHiveMind/hivemind-mic-satellite) to also offload wake word to the server
+"Satellite" means that the plugin runs in the satellite program. A plugin can call a remote service. The default STT and
+TTS plugins of voice-sat call public OpenVoiceOS servers.
 
 ## Install
 
-Install with pip
+Python 3.11 or later is necessary. The package installs the plugin of the default `hey_mycroft` wake word. The ALSA
+microphone plugin builds `pyalsaaudio` from source. On Debian and Raspberry Pi OS, install `build-essential`,
+`python3-dev` and `libasound2-dev` first.
 
 ```bash
-$ pip install HiveMind-voice-relay
+uv venv && source .venv/bin/activate
+uv pip install --prerelease=allow HiveMind-voice-relay
 ```
 
-## Usage
+## Quickstart
+
+Set up the server first. It needs `hivemind-core`,
+[hivemind-audio-binary-protocol](https://github.com/JarbasHiveMind/hivemind-audio-binary-protocol) enabled in its
+`server.json`, a running OpenVoiceOS message bus, and [ovos-core](https://github.com/OpenVoiceOS/ovos-core) with its
+skills on that bus. Without the skills, a question gets no answer. [Getting started](docs/getting-started.md) gives the
+server steps.
+
+On the server:
 
 ```bash
-Usage: hivemind-voice-relay [OPTIONS]
-
-  connect to HiveMind
-
-Options:
-  --host TEXT      hivemind host
-  --key TEXT       Access Key
-  --password TEXT  Password for key derivation
-  --port INTEGER   HiveMind port number
-  --selfsigned     accept self signed certificates
-  --help           Show this message and exit.
-
+hivemind-core add-client --name my-relay --allow recognizer_loop:utterance \
+    --allow recognizer_loop:b64_transcribe --allow speak:b64_audio
+hivemind-core listen
 ```
 
-## Configuration
+On the satellite, with the access key and password that `add-client` printed:
 
-Voice relay is built on top of [ovos-simple-listener](https://github.com/TigreGotico/ovos-simple-listener) and [ovos-audio](https://github.com/OpenVoiceOS/ovos-audio), it uses the default OpenVoiceOS configuration `~/.config/mycroft/mycroft.conf`
+```bash
+hivemind-client --app voice-relay set-identity --key <access_key> --password <password> --host <server_address>
+hivemind-voice-relay
+```
 
-Supported plugin types:
+## Documentation
 
-| Plugin Type | Description | Required | Link |
-|-------------|-------------|----------|------|
-| Microphone | Captures voice input | Yes | [Microphone](https://openvoiceos.github.io/ovos-technical-manual//310-mic_plugins/#microphone-plugins) |
-| VAD | Voice Activity Detection | Yes | [VAD](https://openvoiceos.github.io/ovos-technical-manual//311-vad_plugins/#list-of-vad-plugins) |
-| WakeWord | Detects wake words for interaction | Yes | [WakeWord](https://openvoiceos.github.io/ovos-technical-manual//312-wake_word_plugins/#list-of-wake-word-plugins) |
-| G2P | grapheme-to-phoneme (G2P), used to simulate mouth movements  | No | [G2P](https://openvoiceos.github.io/ovos-technical-manual//321-g2p_plugins/) |
-| Media Playback Plugins | Enables media playback (e.g., "play Metallica") | No | [Media Playback Plugins](https://openvoiceos.github.io/ovos-technical-manual/371-media_plugins/) |
-| OCP Plugins | Provides playback support for URLs (e.g., YouTube) | No | [OCP Plugins](https://openvoiceos.github.io/ovos-technical-manual/370-ocp_plugins/) |
-| Dialog Transformers | Processes text before text-to-speech (TTS) | No | [Dialog Transformers](https://openvoiceos.github.io/ovos-technical-manual/330-transformer_plugins/) |
-| TTS Transformers | Processes audio after text-to-speech (TTS) | No | [TTS Transformers](https://openvoiceos.github.io/ovos-technical-manual/103-audio_service/#transformer-plugins) |
-| PHAL | Provides platform-specific support (e.g., Mark 1) | No | [PHAL](https://openvoiceos.github.io/ovos-technical-manual/340-PHAL/#plugins)
+| Page | Content |
+| :--- | :--- |
+| [Getting started](docs/getting-started.md) | From an empty machine to a connected relay |
+| [Configuration](docs/configuration.md) | Command options, identity file, plugins, transport |
+| [Architecture](docs/architecture.md) | What runs on the device and the messages it sends |
+| [Deployment](docs/deployment.md) | systemd service and Raspberry Pi notes |
+| [Troubleshooting](docs/troubleshooting.md) | Error messages and their repairs |
+| [Development](docs/development.md) | Tests and CI |
+| [HiveMind community docs: Voice Relay](https://jarbashivemind.github.io/HiveMind-community-docs/satellites/voice-relay/) | The relay in a HiveMind mesh |
+
+## License
+
+[Apache-2.0](LICENSE)
