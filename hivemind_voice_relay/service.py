@@ -1,5 +1,4 @@
 import functools
-import hashlib
 import os
 import re
 import tempfile
@@ -256,20 +255,48 @@ def _audio_dir() -> tempfile.TemporaryDirectory:
 
 
 def _store_audio(data: bytes, file_name: Optional[str] = None) -> str:
-    """Save received audio and return the path.
+    """Save received audio in a new file and return the path.
 
-    The name is the hash of the content, so a repeated answer takes no more
-    space. Only the extension comes from ``file_name``.
+    Only the extension comes from ``file_name``. Each answer has its own
+    file, so the playback thread can delete it.
     """
     ext = os.path.splitext(file_name or "")[1]
     if not re.fullmatch(r"\.[A-Za-z0-9]{1,5}", ext):
         ext = ".wav"
     if not os.path.isdir(_audio_dir().name):  # a tmp cleaner removed it
         _audio_dir.cache_clear()
-    path = os.path.join(_audio_dir().name, hashlib.sha256(data).hexdigest() + ext)
-    with open(path, "wb") as f:
+    fd, path = tempfile.mkstemp(suffix=ext, dir=_audio_dir().name)
+    with os.fdopen(fd, "wb") as f:
         f.write(data)
     return path
+
+
+def _discard_audio(path: str):
+    """Delete a received file that was played or dropped."""
+    if os.path.dirname(path) == _audio_dir().name:
+        try:
+            os.remove(path)
+        except FileNotFoundError:
+            pass
+
+
+def _delete_after_use(thread):
+    """Make the playback thread delete each file it played or dropped."""
+    play, clear = thread._play, thread.clear_queue
+
+    def _play():
+        path = thread._now_playing[0]
+        try:
+            play()
+        finally:
+            _discard_audio(path)
+
+    def clear_queue():
+        for item in list(thread.queue.queue):
+            _discard_audio(item[0])
+        clear()
+
+    thread._play, thread.clear_queue = _play, clear_queue
 
 
 class HMPlaybackBinaryCallbacks(BinaryDataCallbacks):
@@ -294,6 +321,7 @@ class HMPlayback(PlaybackService):
         super().__init__(ready_hook, error_hook, stopping_hook, alive_hook, started_hook, watchdog=watchdog,
                          bus=bus, validate_source=False,
                          disable_fallback=True)
+        _delete_after_use(self.playback_thread)
         self.transport = get_tts_transport()
         self.bus.on("speak:b64_audio.response", self.handle_tts_b64_response)
         if self.transport == "binary":
