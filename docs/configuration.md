@@ -93,8 +93,7 @@ The relay runs transformer plugins that `mycroft.conf` names:
 | `dialog_transformers` | On the text of a skill answer, before the TTS request |
 | `tts_transformers` | On the answer audio, before playback |
 
-The relay and the playback thread of `ovos-audio` both load `tts_transformers`. A plugin in this section runs two times
-on each answer.
+The playback thread of `ovos-audio` loads `tts_transformers`. A plugin in this section runs one time on each answer.
 
 The OpenVoiceOS default configuration names some utterance transformers. They run when their packages are installed.
 Enable each plugin on one side only, the relay or the server. If both run it, the effect occurs two times.

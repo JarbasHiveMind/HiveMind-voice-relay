@@ -7,7 +7,7 @@ from ovos_utils.log import init_service_logger, LOG
 
 from hivemind_bus_client import HiveMessageBusClient
 from hivemind_bus_client.identity import NodeIdentity
-from hivemind_voice_relay.service import HiveMindVoiceRelay
+from hivemind_voice_relay.service import HiveMindVoiceRelay, _audio_dir
 
 
 def _exit_refused(reason):
@@ -17,6 +17,7 @@ def _exit_refused(reason):
     that thread.
     """
     LOG.error(f"HiveMind refused this client ({reason}): exiting")
+    _audio_dir().cleanup()  # os._exit runs no cleanup
     os._exit(1)
 
 

@@ -42,7 +42,7 @@ sends the transcript as `recognizer_loop:utterance`. The messages `recognizer_lo
 ## Text-to-speech
 
 `HMPlayback` is a subclass of the `ovos-audio` `PlaybackService`. For each `speak` message from the server, it asks the
-server for the audio, writes the file to `/tmp/` and queues it for playback.
+server for the audio, writes it to a temporary file of the satellite and queues it for playback.
 
 ## The server side
 

@@ -1,5 +1,9 @@
-import pybase64
+import functools
+import os
+import re
+import tempfile
 import threading
+import pybase64
 from typing import List, Tuple, Optional
 
 import speech_recognition as sr
@@ -9,10 +13,8 @@ from ovos_config import Configuration
 from ovos_plugin_manager.microphone import OVOSMicrophoneFactory
 from ovos_plugin_manager.templates.stt import STT
 from ovos_plugin_manager.transformer_services import (AudioTransformersService,
-                                                      TTSTransformersService,
                                                       UtteranceTransformersService)
 from ovos_plugin_manager.templates.tts import TTS
-from ovos_plugin_manager.utils.tts_cache import hash_sentence
 from ovos_plugin_manager.vad import OVOSVADFactory
 from ovos_plugin_manager.wakewords import OVOSWakeWordFactory
 from ovos_simple_listener import ListenerCallbacks, SimpleListener
@@ -246,6 +248,57 @@ class HiveMindSTT(STT):
             return ""
 
 
+@functools.cache
+def _audio_dir() -> tempfile.TemporaryDirectory:
+    """The audio directory of this process, removed at exit."""
+    return tempfile.TemporaryDirectory(prefix="hivemind-audio-")
+
+
+def _store_audio(data: bytes, file_name: Optional[str] = None) -> str:
+    """Save received audio in a new file and return the path.
+
+    Only the extension comes from ``file_name``. Each answer has its own
+    file, so the playback thread can delete it.
+    """
+    ext = os.path.splitext(file_name or "")[1]
+    if not re.fullmatch(r"\.[A-Za-z0-9]{1,5}", ext):
+        ext = ".wav"
+    if not os.path.isdir(_audio_dir().name):  # a tmp cleaner removed it
+        _audio_dir.cache_clear()
+    fd, path = tempfile.mkstemp(suffix=ext, dir=_audio_dir().name)
+    with os.fdopen(fd, "wb") as f:
+        f.write(data)
+    return path
+
+
+def _discard_audio(path: str):
+    """Delete a received file that was played or dropped."""
+    if os.path.dirname(path) == _audio_dir().name:
+        try:
+            os.remove(path)
+        except FileNotFoundError:
+            pass
+
+
+def _delete_after_use(thread):
+    """Make the playback thread delete each file it played or dropped."""
+    play, clear = thread._play, thread.clear_queue
+
+    def _play():
+        path = thread._now_playing[0]
+        try:
+            play()
+        finally:
+            _discard_audio(path)
+
+    def clear_queue():
+        for item in list(thread.queue.queue):
+            _discard_audio(item[0])
+        clear()
+
+    thread._play, thread.clear_queue = _play, clear_queue
+
+
 class HMPlaybackBinaryCallbacks(BinaryDataCallbacks):
     """Routes binary TTS_AUDIO HiveMessages back into HMPlayback.
 
@@ -268,11 +321,8 @@ class HMPlayback(PlaybackService):
         super().__init__(ready_hook, error_hook, stopping_hook, alive_hook, started_hook, watchdog=watchdog,
                          bus=bus, validate_source=False,
                          disable_fallback=True)
+        _delete_after_use(self.playback_thread)
         self.transport = get_tts_transport()
-        # client-side tts transformers applied to received TTS audio before
-        # playback; opt-in via this device's mycroft.conf
-        self.tts_transformers = TTSTransformersService(
-            config=Configuration().get("tts_transformers") or {})
         self.bus.on("speak:b64_audio.response", self.handle_tts_b64_response)
         if self.transport == "binary":
             self.bus.bin_callbacks = HMPlaybackBinaryCallbacks(self)
@@ -302,25 +352,20 @@ class HMPlayback(PlaybackService):
         if not b64data:
             LOG.error(f"The server could not synthesize: {utt}")
             return
-        audio_file = f"/tmp/{hash_sentence(utt)}.wav"
-        with open(audio_file, "wb") as f:
-            f.write(pybase64.b64decode(b64data))
+        audio_file = _store_audio(pybase64.b64decode(b64data))
         self._queue_for_playback(audio_file, utt, listen, tts_id, message)
 
     def handle_tts_binary_response(self, bin_data: bytes, utterance: str, lang: str, file_name: str):
         LOG.debug("Received binary TTS audio")
-        audio_file = f"/tmp/{file_name}" if file_name else f"/tmp/{hash_sentence(utterance)}.wav"
-        with open(audio_file, "wb") as f:
-            f.write(bin_data)
+        audio_file = _store_audio(bin_data, file_name)
         message = dig_for_message() or Message("speak:synth", {"utterance": utterance, "lang": lang})
         self._queue_for_playback(audio_file, utterance, message.data.get("listen", False),
                                  "binaryTTS", message)
 
     def _queue_for_playback(self, audio_file, utterance, listen, tts_id, message):
-        if self.tts_transformers.plugins:
-            audio_file, _ = self.tts_transformers.transform(
-                audio_file, {"lang": message.data.get("lang")})
-
+        # the playback thread runs the tts_transformers of this device
+        if message.data.get("lang"):
+            message.context["lang"] = message.data["lang"]
         # queue audio for playback
         TTS.queue.put(
             (audio_file, None, listen, tts_id, message)
@@ -336,6 +381,8 @@ class HiveMindVoiceRelay(SimpleListener):
     def __init__(self, bus: Optional[HiveMessageBusClient] = None):
         self.bus = bus or get_bus()
         _guard_link(self.bus)
+        self._denied = set()
+        self.bus.on_mycroft("hive.policy.denied", self.handle_policy_denied)
         self.audio = HMPlayback(bus=self.bus)
         ww = Configuration().get("listener", {}).get("wake_word", "hey_mycroft")
         super().__init__(
@@ -345,6 +392,24 @@ class HiveMindVoiceRelay(SimpleListener):
             stt=HiveMindSTT(self.bus),
             callbacks=HMCallbacks(self.bus)
         )
+
+    def handle_policy_denied(self, message: Message):
+        """Log each kind of refusal by the server one time."""
+        data = message.data or {}
+        denied_type = data.get("denied_type") or "unknown"
+        code = data.get("code") or "unknown"
+        if (denied_type, code) in self._denied:
+            return
+        self._denied.add((denied_type, code))
+        hint = ""
+        if code == "acl_disallowed_type" and denied_type == "binary":
+            hint = (". The server takes no audio from a client with no allowed message type. "
+                    "Allow the types of this client with: hivemind-core allow-msg <type> <node id>")
+        elif code == "acl_disallowed_type":
+            hint = f". Allow it on the server with: hivemind-core allow-msg {denied_type} <node id>"
+        LOG.warning(f"hivemind-core denied '{denied_type}' (code={code}): "
+                    f"{data.get('reason') or 'no reason given'}{hint}")
+
 
 
 def main():

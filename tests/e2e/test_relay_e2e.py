@@ -261,6 +261,7 @@ def _build_playback(bus):
         # set it the way the real PlaybackService would, without spinning up the
         # audio backend / playback thread.
         self.bus = kw.get("bus") or (a[6] if len(a) > 6 else None)
+        self.playback_thread = MagicMock()
 
     with patch.object(PlaybackService, "__init__", _fake_init), \
          patch.object(HMPlayback, "start", lambda self: None):
