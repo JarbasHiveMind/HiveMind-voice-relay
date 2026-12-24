@@ -1,178 +1,110 @@
-# Configuration
+# Configure the relay
 
-## CLI flags
+<!-- agent-hint
+covers: command options, the identity file, plugins and audio transport of HiveMind-voice-relay
+source: hivemind_voice_relay/__main__.py, hivemind_voice_relay/service.py
+generated: no
+verify: for o in key password host port siteid selfsigned; do grep -q "\-\-$o" docs/configuration.md && grep -q "click.option(\"--$o\"" hivemind_voice_relay/__main__.py || exit 1; done
+see: architecture.md
+-->
 
-All flags are optional when a node identity is stored via `hivemind-client set-identity`.
+This page lists the settings of the relay.
 
-| Flag | Type | Default | Description |
-|---|---|---|---|
-| `--host` | string | identity file | WebSocket URL or hostname of the `hivemind-core` server (running the `hivemind-audio-binary-protocol` plugin). A `ws://` scheme is prepended if no scheme is given. |
-| `--key` | string | identity file | Access key issued by the server. |
-| `--password` | string | identity file | Password used for key derivation. |
-| `--port` | integer | identity file or `5678` | TCP port of the `hivemind-core` server. |
-| `--selfsigned` | flag | false | Accept self-signed TLS certificates. Required when the server uses a certificate not trusted by your system. |
-| `--siteid` | string | identity file or `"unknown"` | Location identifier added to message context. Useful when running multiple satellites. |
+## Command options
 
-### Identity file
+Each option is optional. When you do not give a value, the relay uses the default in this table. The relay does not
+start without an access key, a password and a server address.
 
-Credentials are resolved in order: CLI flag → identity file → error.
+| Option | Default | Effect |
+| :--- | :--- | :--- |
+| `--key` | identity file | Access key |
+| `--password` | identity file | Password |
+| `--host` | identity file | Server address. `ws://` is added when you give no scheme. |
+| `--port` | identity file, or 5678 | Server port |
+| `--selfsigned` | off | Accept a self-signed TLS certificate |
+| `--siteid` | identity file, or `unknown` | Site of this satellite |
 
-Manage the identity file with `hivemind-client`:
+## Identity file
 
-```bash
-# Write
-hivemind-client set-identity --key KEY --password PASS --host wss://host --port 5678
+`hivemind-client --app voice-relay set-identity` writes `~/.config/hivemind/voice-relay/_identity.json`.
+If that file does not exist, the relay reads an existing shared file, `~/.config/hivemind/_identity.json`.
 
-# Read
-hivemind-client test-identity
-```
+## OpenVoiceOS configuration
 
-The identity is stored at `~/.config/hivemind/_identity.json`.
+The relay reads `~/.config/mycroft/mycroft.conf`. Without this file, the OpenVoiceOS defaults apply.
 
----
+| Setting | Key | Default |
+| :--- | :--- | :--- |
+| Language of the STT request and of the utterance | `lang` | `en-US` |
+| Microphone plugin | `listener.microphone.module` | `ovos-microphone-plugin-alsa` |
+| VAD plugin | `listener.VAD.module` | `ovos-vad-plugin-silero` |
+| Wake word | `listener.wake_word` | `hey_mycroft` |
 
-## OVOS configuration
+The wake word is the name of an entry in `hotwords`. The entry names its plugin in `module`. The default entry
+`hey_mycroft` uses `ovos-ww-plugin-precise-onnx`, which the relay installs. For a different wake word, add its entry
+and install its plugin.
 
-Voice Relay reads `~/.config/mycroft/mycroft.conf` (standard OVOS JSON config). Create or edit this file to configure plugins.
+The VAD plugin finds the silence that ends a command.
 
-### Wake word
-
-The wake word module and keyword are set under `listener`:
-
-```json
-{
-  "listener": {
-    "wake_word": "hey_mycroft"
-  }
-}
-```
-
-`wake_word` is the plugin entry-point name. To use a different wake word plugin, install it and set `wake_word` to its name.
-
-Popular wake word plugins:
-
-| Plugin | Entry-point name | Install |
-|---|---|---|
-| Precise Lite | `hey_mycroft` (default) | included with ovos-ww-plugin-precise-lite |
-| OpenWakeWord | `hey_mycroft` (with openwakeword backend) | `pip install ovos-ww-plugin-openwakeword` |
-| Vosk | depends on keyword | `pip install ovos-ww-plugin-vosk` |
-
-Full list: [OVOS Wake Word Plugins](https://openvoiceos.github.io/ovos-technical-manual//312-wake_word_plugins/#list-of-wake-word-plugins)
-
-### Microphone
-
-```json
-{
-  "microphone": {
-    "module": "ovos-microphone-plugin-alsa"
-  }
-}
-```
-
-The default `ovos-microphone-plugin-alsa` works for most Linux setups. For PyAudio:
-
-```bash
-pip install ovos-microphone-plugin-pyaudio
-```
-
-```json
-{
-  "microphone": {
-    "module": "ovos-microphone-plugin-pyaudio"
-  }
-}
-```
-
-Full list: [OVOS Microphone Plugins](https://openvoiceos.github.io/ovos-technical-manual//310-mic_plugins/#microphone-plugins)
-
-### VAD (Voice Activity Detection)
+To change the ALSA input device, set it under the plugin name:
 
 ```json
 {
   "listener": {
-    "VAD": {
-      "module": "ovos-vad-plugin-silero"
+    "microphone": {
+      "module": "ovos-microphone-plugin-alsa",
+      "ovos-microphone-plugin-alsa": {"device": "plughw:1,0"}
     }
   }
 }
 ```
 
-The default `ovos-vad-plugin-silero` works well in most environments. Alternatives:
+The audio plugin of the server accepts only 16 kHz, 16-bit audio. Do not change `sample_rate` or `sample_width` of the
+microphone.
 
-| Plugin | Notes |
-|---|---|
-| `ovos-vad-plugin-silero` | Default, neural, accurate |
-| `ovos-vad-plugin-webrtcvad` | Lighter, rule-based |
+The server selects the STT and TTS engines and the voice. No setting of the relay selects them.
 
-Full list: [OVOS VAD Plugins](https://openvoiceos.github.io/ovos-technical-manual//311-vad_plugins/#list-of-vad-plugins)
-
-### Optional plugins
-
-| Plugin type | Config path | Notes |
-|---|---|---|
-| G2P | `tts.g2p_module` | Grapheme-to-phoneme for mouth animation, not required for audio |
-| Media Playback | `Audio.backends` | Enables media commands ("play Metallica") |
-| OCP Plugins | n/a | URL resolvers for media backends |
-| Dialog Transformers | n/a | Text post-processing before the TTS request is sent, server-side only |
-| Audio Transformers | `audio_transformers` | Applied to captured speech before it is sent upstream |
-| Utterance Transformers | `utterance_transformers` | Applied to the transcript before it is emitted |
-| TTS Transformers | `tts_transformers` | Audio post-processing after TTS audio received |
-| PHAL | n/a | Platform hardware abstraction, auto-loaded if `ovos-PHAL` is installed |
-
-### Transformer pipelines
-
-The relay runs OVOS transformer plugins on-device, opt-in via this device's
-`mycroft.conf`:
-
-- **`audio_transformers`** — applied to captured speech before it is sent to
-  the server for STT (e.g. denoise for a bad microphone).
-- **`utterance_transformers`** — applied to the transcript before
-  `recognizer_loop:utterance` is emitted; a plugin cancellation
-  (OVOS-TRANSFORM §8.1, e.g. `ovos-utterance-plugin-cancel`) drops the
-  utterance on-device.
-- **`tts_transformers`** — applied to received TTS audio before playback
-  (e.g. a per-device pitch or speed effect).
+## Audio transport
 
 ```json
 {
-  "utterance_transformers": {
-    "ovos-utterance-plugin-cancel": {}
-  },
-  "tts_transformers": {
-    "ovos-tts-transformer-sox-plugin": {"pitch": 300}
-  }
+  "stt_transport": "b64",
+  "tts_transport": "b64"
 }
 ```
 
-Use device-side transformers for **per-device** effects; fleet-wide effects
-belong on the server (hivemind-audio-binary-protocol / hivemind-core / a
-shared tts-server). Remember the server may already rewrite things: TTS
-audio saying **different text than the skill produced** usually means a
-dialog transformer is centralizing a tone/persona server-side. Never enable
-the same plugin on both sides, or the effect is applied twice. Full
-contract: [ovos-plugin-manager transformer docs](https://github.com/OpenVoiceOS/ovos-plugin-manager/blob/dev/docs/transformers.md).
+| Key | `b64` (default) | `binary` | Client entry must permit |
+| :--- | :--- | :--- | :--- |
+| `stt_transport` | `recognizer_loop:b64_transcribe` with base64 PCM | `STT_AUDIO_TRANSCRIBE` binary message | b64: `recognizer_loop:b64_transcribe` |
+| `tts_transport` | `speak:b64_audio`, the answer is base64 WAV | `speak:synth`, the answer is a `TTS_AUDIO` binary message | b64: `speak:b64_audio`. binary: `speak:synth` |
 
-### Example mycroft.conf
+A binary message needs no type of its own, but the client entry must permit at least one type. Binary transport does
+not have the size increase of base64. The base64 STT field carries samples only, with `sample_rate` and `sample_width`
+in the same message (HIVEMIND-AUDIO-1 §2). Any value other than `binary` means `b64`.
 
-```json
-{
-  "listener": {
-    "wake_word": "hey_mycroft",
-    "VAD": {
-      "module": "ovos-vad-plugin-silero"
-    }
-  },
-  "microphone": {
-    "module": "ovos-microphone-plugin-alsa"
-  }
-}
-```
+## Transformer plugins
+
+The relay runs transformer plugins that `mycroft.conf` names:
+
+| Section | When it runs |
+| :--- | :--- |
+| `audio_transformers` | On the recorded command, before STT |
+| `utterance_transformers` | On the transcript, before it goes to the server. A plugin can cancel the utterance. |
+| `dialog_transformers` | On the text of a skill answer, before the TTS request |
+| `tts_transformers` | On the answer audio, before playback |
+
+The relay and the playback thread of `ovos-audio` both load `tts_transformers`. A plugin in this section runs two times
+on each answer.
+
+The OpenVoiceOS default configuration names some utterance transformers. They run when their packages are installed.
+Enable each plugin on one side only, the relay or the server. If both run it, the effect occurs two times.
+
+## Other optional parts
+
+| Part | How to enable it |
+| :--- | :--- |
+| PHAL (hardware such as LEDs and buttons) | Install `ovos-PHAL` with `uv pip install --prerelease=allow ovos-PHAL`, and the PHAL plugin of your hardware |
+| Media playback from the server | Install an audio backend plugin of `ovos-audio`. `enable_old_audioservice` must stay `true`, its default. |
 
 ---
-
-## What is NOT configurable here
-
-STT and TTS plugins are **not configured on the relay device**. They run on the `hivemind-core` server (via the `hivemind-audio-binary-protocol` plugin). Configure them in the server's OVOS config.
-
----
-[← Getting started](getting-started.md) · [Home](index.md) · [Architecture →](architecture.md)
+[← Getting started](getting-started.md) · [Home](index.md) · [Next →](architecture.md)
